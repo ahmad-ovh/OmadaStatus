@@ -18,16 +18,29 @@ const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "") |
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111111" media="(prefers-color-scheme: dark)" />
+    <script is:inline>
+      // Runs before first paint so a saved theme never flashes the other one.
+      try {
+        const theme = localStorage.getItem("theme");
+        if (theme === "light" || theme === "dark") {
+          document.documentElement.dataset.theme = theme;
+          for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = theme === "light" ? "#ffffff" : "#111111";
+        }
+      } catch {}
+    </script>
   </head>
   <body>
     <header class="site-header">
-      <div class="wrap">
+      <div class="wrap bar">
         <a class="brand" href="/">OmadaStatus</a>
         <nav aria-label="Main">
           {links.map(([href, text]) => <a href={href} aria-current={(href === "/" ? here === "/" : here.startsWith(href)) ? "page" : undefined}>{text}</a>)}
         </nav>
-        <span class="unofficial">Unofficial, not affiliated with TP-Link</span>
+        <button type="button" class="theme-toggle" hidden></button>
       </div>
+      <div class="unofficial"><p class="wrap">Unofficial, not affiliated with TP-Link</p></div>
     </header>
     <main class="wrap"><slot /></main>
     <footer>
@@ -36,5 +49,32 @@ const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "") |
         <p>Found a mistake? <a href="https://github.com/ahmad-ovh/OmadaStatus/issues">Open an issue</a> and it will be corrected.</p>
       </div>
     </footer>
+    <script>
+      const root = document.documentElement;
+      const toggle = document.querySelector<HTMLButtonElement>(".theme-toggle")!;
+      const system = matchMedia("(prefers-color-scheme: light)");
+      const current = () => root.dataset["theme"] ?? (system.matches ? "light" : "dark");
+      const label = () => {
+        const next = current() === "light" ? "Dark" : "Light";
+        toggle.textContent = next;
+        toggle.setAttribute("aria-label", `${next} theme`);
+      };
+      toggle.addEventListener("click", () => {
+        const theme = current() === "light" ? "dark" : "light";
+        root.dataset["theme"] = theme;
+        for (const meta of document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) meta.content = theme === "light" ? "#ffffff" : "#111111";
+        // Without storage the choice still applies to this page.
+        try { localStorage.setItem("theme", theme); } catch {}
+        label();
+      });
+      system.addEventListener("change", label);
+      label();
+      toggle.hidden = false;
+
+      // On narrow screens the current page's link can start outside the scrolled nav.
+      const nav = document.querySelector<HTMLElement>(".site-header nav")!;
+      const active = nav.querySelector<HTMLElement>("[aria-current]");
+      if (active) nav.scrollLeft = active.offsetLeft + active.offsetWidth - nav.offsetLeft - nav.clientWidth;
+    </script>
   </body>
 </html>

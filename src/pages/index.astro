@@ -1,42 +1,61 @@
 ---
 import Base from "../layouts/Base.astro";
+import "../styles/lookup.css";
 import { docName, familyName, load, number, slug, type ChangelogAudit, type DiffSummary, type DocSet } from "../lib/data";
 const docs = load<DocSet[]>("docs.json");
+const total = load<{ rows: unknown[] }>("compatibility.json").rows.length;
 const [audit] = load<ChangelogAudit[]>("changelog-audit.json");
 const newest = load<DiffSummary[]>("diffs/index.json").at(-1)!;
 const options = docs.map((set) => ({ id: set.docId, name: docName(set), group: familyName(set), version: set.version })).reverse();
+const presets = [
+  ["in=doc_oc_software_network_6.4.0&not=doc_oc_software_network_6.5.0", "Dropped from Software 6.5.0"],
+  ["in=doc_oc_software_network_6.4.0&not=doc_oc_network_6.4.0", "In Software 6.4.0 but not hardware 6.4.0"],
+  ["sunset=1", "Has a sunset date"],
+] as const;
 ---
 <Base title="OmadaStatus: which Omada controllers document an API operation" description="Look up any Omada Open API operation and see which controller lines and versions document it, when it sunsets and what replaces it.">
   <h1>Is your Omada API call still documented?</h1>
-  <p class="lead">Paste a request URL or search by name. Each port below a result is one published version of TP-Link's docs, lit if that version includes the operation.</p>
+  <p class="lead lookup-lead">Paste a request URL or search by name. Each port below a result is one published version of TP-Link's docs, lit if that version includes the operation.</p>
 
-  <form class="controls" id="filters" role="search">
-    <label class="wide">Operation
-      <input type="search" name="q" autocomplete="off" spellcheck="false" placeholder="/openapi/v1/…/sites/…/aps or “vpn”" />
-    </label>
-    <label>Documented in
-      <select name="in"><option value="">Any version</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
-    </label>
-    <label>But missing from
-      <select name="not"><option value="">No filter</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
-    </label>
-    <label class="check"><input type="checkbox" name="sunset" value="1" /> Only operations with a sunset date</label>
+  <form id="filters" role="search">
+    <div class="search">
+      <label class="sr-only" for="q">Operation</label>
+      <input type="search" id="q" name="q" autocomplete="off" spellcheck="false" placeholder="/openapi/v1/…/aps or “vpn”" aria-keyshortcuts="/" />
+      <kbd aria-hidden="true">/</kbd>
+    </div>
+    <details class="filters">
+      <summary>Filters<span id="active"></span></summary>
+      <div class="fields-row">
+        <label>Documented in
+          <select name="in"><option value="">Any version</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
+        </label>
+        <label>But missing from
+          <select name="not"><option value="">No filter</option>{options.map((o) => <option value={o.id}>{o.name}</option>)}</select>
+        </label>
+        <label class="check"><input type="checkbox" name="sunset" value="1" /> Only operations with a sunset date</label>
+      </div>
+    </details>
+    <button type="button" id="clear" hidden>Clear</button>
   </form>
-  <div class="examples">
-    <button type="button" data-set="in=doc_oc_software_network_6.4.0&not=doc_oc_software_network_6.5.0">Dropped from Software 6.5.0</button>
-    <button type="button" data-set="in=doc_oc_software_network_6.4.0&not=doc_oc_network_6.4.0">In Software 6.4.0 but not hardware 6.4.0</button>
-    <button type="button" data-set="sunset=1">Has a sunset date</button>
+  <div class="presets" role="group" aria-label="Preset filters">
+    {presets.map(([set, text]) => <button type="button" class="chip" aria-pressed="false" data-set={set}>{text}</button>)}
   </div>
-  <p id="count" role="status">Loading operations…</p>
-  <ul class="ops" id="results" data-docs={JSON.stringify(options.map(({ id, group, version }) => [id, group, version]).reverse())}></ul>
-  <p style="margin-top:1rem"><button type="button" id="more" hidden>Show more</button></p>
-  <noscript><p>The lookup needs JavaScript. The <a href="/changes">version changes</a> pages work without it.</p></noscript>
+  <div id="state">
+    <p id="count" role="status">Loading {number.format(total)} operations…</p>
+    <button type="button" id="reset" hidden>Clear all filters</button>
+    <button type="button" id="reload" hidden>Reload</button>
+  </div>
+  <ul class="ops" id="results" data-docs={JSON.stringify(options.map(({ id, group, version }) => [id, group, version]).reverse())}>
+    {Array.from({ length: 4 }, () => <li class="placeholder" aria-hidden="true"><span></span><span></span></li>)}
+  </ul>
+  <p class="show-more"><button type="button" id="more" hidden>Show more</button></p>
+  <noscript><style>#state, #results {"{ display: none; }"}</style><p class="panel">The lookup needs JavaScript. The <a href="/changes">version changes</a> pages work without it.</p></noscript>
 
   {audit && <section>
     <h2>The 6.5.0 changelog doesn't list every change</h2>
     <p>TP-Link's changelog for Software Controller {audit.to} lists {audit.totals.REMOVED} removed endpoints. Comparing the {audit.from} and {audit.to} specs shows <strong>{audit.unlistedRemoved.length} operations gone</strong>, and {audit.unlistedRemoved.filter((o) => !o.wasDeprecated).length} of them were not marked deprecated first. Another {number.format(audit.unlistedChanged.length)} have request or response changes the changelog doesn't mention.</p>
     <p>This shows what the docs say. A controller may still answer a call that is no longer documented.</p>
-    <p><a href={`/changes/${slug(newest.to)}`}>See everything that changed in {audit.to}</a></p>
+    <p><a class="next" href={`/changes/${slug(newest.to)}`}>See everything that changed in {audit.to}</a></p>
   </section>}
 </Base>
 <script src="../scripts/lookup.ts"></script>
