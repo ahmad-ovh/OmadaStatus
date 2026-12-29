@@ -11,7 +11,10 @@ const has = (kind: Finding["kind"]) => (o: Runtime["operations"][number]) => o.f
 const wrongType = drifted.filter((o) => has("type_mismatch")(o) || has("enum_mismatch")(o));
 const extra = drifted.filter((o) => !wrongType.includes(o) && has("undeclared_field")(o));
 const absent = drifted.filter((o) => !wrongType.includes(o) && !extra.includes(o));
-const called = run.operations.length - s("hardware_gated") - s("needs_input");
+// Some features only reveal that they need a device once they are called.
+const refusedWithoutDevice = run.operations.filter((o) => o.status === "hardware_gated" && o.errorCode !== undefined).length;
+const notCalled = s("needs_input") + s("hardware_gated") - refusedWithoutDevice;
+const called = run.operations.length - notCalled;
 const say = (f: Finding) => ({
   type_mismatch: `${f.path} is documented as ${f.expected}, returned ${f.actual}`,
   enum_mismatch: `${f.path} returned a value outside the documented list (${f.expected})`,
@@ -21,13 +24,13 @@ const say = (f: Finding) => ({
 const sections = [
   { title: "Returned a different type than documented", note: "The strongest evidence: strictly typed clients fail on these.", items: wrongType },
   { title: "Returned fields the docs don't mention", note: "Usually harmless to clients that ignore unknown fields.", items: extra },
-  { title: "Left out a field marked as required", note: "Weaker evidence. The test controller has no devices or custom settings, which may be why these are absent.", items: absent },
+  { title: "Left out a field marked as required", note: "Weaker evidence. The test controller has sample settings but no devices, which may be why these are absent.", items: absent },
 ];
 const MARK = { ok: "✓", warn: "!", bad: "×", neutral: "·" };
 const rows = [
   ["ok", "Matched the docs", s("verified")], ["bad", "Differed from the docs", s("drifted")], ["neutral", "Answered, but with nothing to compare", s("vacuous")],
-  ["warn", "Refused by the controller", s("rejected")], ["neutral", "File downloads, not compared", s("not_json")], ...(s("failed") ? [["bad", "No response", s("failed")]] : []),
-  ["neutral", "Not called: needs an id or input", s("needs_input")], ["neutral", "Not called: needs hardware", s("hardware_gated")],
+  ["neutral", "Refused: needs a device", refusedWithoutDevice], ["warn", "Refused for another reason", s("rejected")], ["neutral", "File downloads, not compared", s("not_json")], ...(s("failed") ? [["bad", "No response", s("failed")]] : []),
+  ["neutral", "Not called: needs an id or input", s("needs_input")], ["neutral", "Not called: needs hardware", s("hardware_gated") - refusedWithoutDevice],
 ] as [keyof typeof MARK, string, number][];
 const ACTION: Record<WriteStep["action"], string> = {
   create: "Create", read: "Read", update: "Update", verify: "Read back after the change", delete: "Delete", "confirm-deleted": "Deletion check",
@@ -36,7 +39,7 @@ const actions = (steps: WriteStep[]) => [...new Set(steps.map((step) => ACTION[s
 ---
 <Base title="Omada API live test results" description={`Real responses from Omada Software Controller ${run.controllerVersion} compared with the published ${run.specVersion} docs.`}>
   <h1>What the controller really returns</h1>
-  <p class="lead">{number.format(called)} read operations were called on a fresh Software Controller {run.controllerVersion} and compared with the {run.specVersion} docs. {drifted.length} answered differently than documented.</p>
+  <p class="lead">{number.format(called)} read operations were called on a new Software Controller {run.controllerVersion} with sample settings, and compared with the {run.specVersion} docs. {drifted.length} answered differently than documented.</p>
   <p>Only the Software Controller can be tested this way. These results say nothing about hardware, cloud or Fusion controllers.</p>
   <div class="table-scroll" role="region" aria-label="Results of read operations" tabindex="0"><table><thead><tr><th scope="col">Result</th><th scope="col" class="num">Operations</th></tr></thead>
     <tbody>{rows.map(([tone, label, value]) => <tr><th scope="row"><span class={`mark ${tone}`} aria-hidden="true">{MARK[tone]}</span>{label}</th><td class="num">{number.format(value)}</td></tr>)}</tbody></table></div>
