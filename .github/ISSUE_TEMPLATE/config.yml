@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Help with an Omada product
+    url: https://community.tp-link.com/en/business/
+    about: This project can't fix controllers or devices. Ask in TP-Link's official community.
+  - name: Rights or takedown request
+    url: https://omada.ahmad.ovh/about
+    about: For a request about TP-Link's material, email contact@ahmad.ovh.

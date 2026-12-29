@@ -1,0 +1,47 @@
+name: Wrong result
+description: The site says something about an API operation that isn't true.
+title: "[Result] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Remove API keys, controller IDs, site IDs and public IP addresses before you post. Issues are public.
+  - type: input
+    id: operation
+    attributes:
+      label: Operation
+      description: The method and path, as shown on the site.
+      placeholder: GET /openapi/v1/{omadacId}/sites
+    validations:
+      required: true
+  - type: dropdown
+    id: page
+    attributes:
+      label: Where is the wrong result?
+      options:
+        - Look up
+        - Version changes
+        - Live tests
+        - Spec health or a repaired spec
+        - The JSON data
+    validations:
+      required: true
+  - type: textarea
+    id: shown
+    attributes:
+      label: What does the site say?
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What is correct, and how do you know?
+      description: A docs link, or the request and response from your controller.
+    validations:
+      required: true
+  - type: input
+    id: controller
+    attributes:
+      label: Controller type and version
+      description: Only if you tested it on a controller.
+      placeholder: Software Controller 6.4.0.53
