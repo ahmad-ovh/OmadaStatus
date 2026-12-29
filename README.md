@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/assets/banner.png" alt="A network switch with one port per Software Controller version. Cables are plugged in for 6.2.0 to 6.4.0 and unplugged for 6.5.0, because the 6.5.0 docs dropped POST /openapi/v1/msp/{mspId}/logs/alerts/resolve" width="100%" />
+</p>
+
 <h1 align="center">OmadaStatus</h1>
 
 <p align="center">
@@ -10,7 +14,9 @@
   <a href="https://omada.ahmad.ovh/changes">Version changes</a> ·
   <a href="https://omada.ahmad.ovh/live">Live tests</a> ·
   <a href="https://omada.ahmad.ovh/specs">Spec health</a> ·
-  <a href="https://omada.ahmad.ovh/about">How it works</a>
+  <a href="https://omada.ahmad.ovh/about">How it works</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a> ·
+  <a href="NOTICE.md">License</a>
 </p>
 
 <p align="center">
@@ -21,10 +27,6 @@
 
 > **An upgrade can drop an API call your integration uses, and the changelog may not say so.**
 > Compared with 6.4.0, the Software Controller 6.5.0 docs no longer contain 22 operations. The official changelog lists none of them, and 19 were not marked deprecated in 6.4.0.
-
-<p align="center">
-  <img src=".github/assets/lookup.png" alt="The lookup page listing 22 operations documented in Software 6.4.0 but not in 6.5.0, with the versions that document each one" width="860" />
-</p>
 
 ## What you can check
 
@@ -105,8 +107,12 @@ pnpm dev            # http://localhost:4321
 
 ## Corrections
 
-Results can be wrong. If one is, please [open an issue](https://github.com/ahmad-ovh/OmadaStatus/issues) with the operation and what you saw.
+Results can be wrong. If one is, please [open an issue](https://github.com/ahmad-ovh/OmadaStatus/issues/new/choose) with the operation and what you saw. To change the site itself, read [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Copyright © 2026 Ahmad Suliman. Licensed under [AGPL-3.0](LICENSE) with [additional terms](NOTICE.md). You may use, change and share this work, but you must keep the credit to me, mark your changes, and publish your source under the same license, including when you run it as a website.
 
 ## Trademarks and TP-Link's documentation
 
-Unofficial, not affiliated with TP-Link. Omada and TP-Link are trademarks of their owner. The repaired specs are derived from TP-Link's documentation, which remains theirs, and will be removed on request.
+Unofficial, not affiliated with TP-Link. Omada and TP-Link are trademarks of their owner. The repaired specs are derived from TP-Link's documentation, which remains theirs, and will be removed on request. My license does not cover TP-Link's material.
