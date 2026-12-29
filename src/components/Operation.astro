@@ -1,0 +1,5 @@
+---
+interface Props { method: string; path: string; summary?: string }
+const { method, path, summary } = Astro.props;
+---
+<li><div class="path"><span class="method">{method}</span>{path}</div>{summary && <p class="muted">{summary}</p>}<slot /></li>

@@ -1,0 +1,24 @@
+---
+import Base from "../layouts/Base.astro";
+import { load, type DocSet } from "../lib/data";
+interface HistoryEntry { firstSeen: string }
+const docs = load<DocSet[]>("docs.json");
+const latest = load<HistoryEntry[]>("history.json").map((entry) => entry.firstSeen).sort().at(-1);
+---
+<Base title="How OmadaStatus works" description="Where the data comes from, how it is compared and what it can't tell you.">
+  <h1>How this works</h1>
+  <p class="lead">Everything here is generated from TP-Link's public API docs and from a test controller. Nothing is typed in by hand except the official changelog entries.</p>
+  <h2>Where the data comes from</h2>
+  <p>The site compares all {docs.length} specs listed in the <a href="https://omada-northbound-docs.tplinkcloud.com/llms.txt">official docs index</a>. The ER7212PC and some Fusion models share a spec with another line, so they are shown together. A published spec last changed on {latest}.</p>
+  <h2>How operations are matched</h2>
+  <p>Two operations are the same when their method, path and <code>api-version</code> match. Renamed path parameters don't count as a change, because the request a client sends stays the same.</p>
+  <h2>How live tests work</h2>
+  <p>A script starts a new Software Controller in Docker, sets it up, calls the read operations that need no hardware, and compares each response with the docs. The controller is then deleted. No real network or TP-Link cloud service is tested.</p>
+  <p>If a response is empty, it is reported as having nothing to compare, not as a pass.</p>
+  <h2>What it can't tell you</h2>
+  <ul>
+    <li>Being documented doesn't prove an operation works on your controller.</li>
+    <li>Being undocumented doesn't prove it stopped working.</li>
+    <li>Live results cover one controller version with no devices attached.</li>
+  </ul>
+</Base>

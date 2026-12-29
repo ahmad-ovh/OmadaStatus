@@ -1,0 +1,18 @@
+---
+import Base from "../../layouts/Base.astro";
+import { docName, load, number, slug, type DiffSummary, type DocSet } from "../../lib/data";
+const docs = new Map(load<DocSet[]>("docs.json").map((set) => [set.docId, set]));
+const diffs = load<DiffSummary[]>("diffs/index.json").reverse();
+const n = (value: number) => number.format(value);
+---
+<Base title="Omada API version changes" description="What each Omada Open API docs release added, removed, deprecated and changed.">
+  <h1>What changed between versions</h1>
+  <p class="lead">Each row compares one published spec with the release before it. Pick a version to see every operation.</p>
+  <div class="table-scroll"><table>
+    <thead><tr><th scope="col">Upgrade</th><th scope="col" class="num">Removed</th><th scope="col" class="num">Deprecated</th><th scope="col" class="num">Changed</th><th scope="col" class="num">Added</th></tr></thead>
+    <tbody>{diffs.map((d) => <tr>
+      <th scope="row"><a href={`/changes/${slug(d.to)}`}>{docName(docs.get(d.to)!)}</a> <span class="muted">from {docs.get(d.from)!.version}</span></th>
+      <td class:list={["num", d.removed && "red"]}>{n(d.removed)}</td><td class:list={["num", d.deprecated && "amber"]}>{n(d.deprecated)}</td><td class="num">{n(d.changed)}</td><td class="num">{n(d.added)}</td>
+    </tr>)}</tbody>
+  </table></div>
+</Base>

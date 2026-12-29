@@ -1,0 +1,40 @@
+---
+import "@fontsource-variable/ibm-plex-sans/standard.css";
+import "@fontsource/ibm-plex-mono/latin-400.css";
+import "../styles/global.css";
+interface Props { title: string; description: string }
+const { title, description } = Astro.props;
+const links = [["/", "Look up"], ["/changes", "Version changes"], ["/live", "Live tests"], ["/specs", "Spec health"], ["/about", "Method"]] as const;
+const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "") || "/";
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={new URL(here, Astro.site)} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">OmadaStatus</a>
+        <nav aria-label="Main">
+          {links.map(([href, text]) => <a href={href} aria-current={(href === "/" ? here === "/" : here.startsWith(href)) ? "page" : undefined}>{text}</a>)}
+        </nav>
+        <span class="unofficial">Unofficial, not affiliated with TP-Link</span>
+      </div>
+    </header>
+    <main class="wrap"><slot /></main>
+    <footer>
+      <div class="wrap">
+        <p>An independent project by <a href="https://ahmad.ovh">Ahmad Suliman</a>. Omada and TP-Link are trademarks of their owner. The <a href="https://omada-northbound-docs.tplinkcloud.com">official documentation</a> is always the authority.</p>
+        <p>Found a mistake? <a href="https://github.com/ahmad-ovh/OmadaStatus/issues">Open an issue</a> and it will be corrected.</p>
+      </div>
+    </footer>
+  </body>
+</html>

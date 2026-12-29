@@ -1,0 +1,43 @@
+---
+import Base from "../layouts/Base.astro";
+import Operation from "../components/Operation.astro";
+import { load, number, type Finding, type Runtime } from "../lib/data";
+const run = load<Runtime>("runtime.json");
+const s = (key: string) => run.summary[key] ?? 0;
+const drifted = run.operations.filter((o) => o.status === "drifted");
+const has = (kind: Finding["kind"]) => (o: Runtime["operations"][number]) => o.findings.some((f) => f.kind === kind);
+const wrongType = drifted.filter((o) => has("type_mismatch")(o) || has("enum_mismatch")(o));
+const extra = drifted.filter((o) => !wrongType.includes(o) && has("undeclared_field")(o));
+const absent = drifted.filter((o) => !wrongType.includes(o) && !extra.includes(o));
+const called = run.operations.length - s("hardware_gated") - s("needs_input");
+const say = (f: Finding) => ({
+  type_mismatch: `${f.path} is documented as ${f.expected}, returned ${f.actual}`,
+  enum_mismatch: `${f.path} returned a value outside the documented list (${f.expected})`,
+  undeclared_field: `${f.path} is returned (${f.actual}) but not documented`,
+  missing_required: `${f.path} is documented as required but was not returned`,
+})[f.kind];
+const sections = [
+  { title: "Returned a different type than documented", note: "The strongest evidence: strictly typed clients fail on these.", items: wrongType },
+  { title: "Returned fields the docs don't mention", note: "Usually harmless to clients that ignore unknown fields.", items: extra },
+  { title: "Left out a field marked as required", note: "Weaker evidence. The test controller has no devices or custom settings, which may be why these are absent.", items: absent },
+];
+const rows = [
+  ["Matched the docs", s("verified")], ["Differed from the docs", s("drifted")], ["Answered, but with nothing to compare", s("vacuous")],
+  ["Refused by the controller", s("rejected")], ["File downloads, not compared", s("not_json")], ...(s("failed") ? [["No response", s("failed")]] : []),
+  ["Not called: needs an id or input", s("needs_input")], ["Not called: needs hardware", s("hardware_gated")],
+] as [string, number][];
+---
+<Base title="Omada API live test results" description={`Real responses from Omada Software Controller ${run.controllerVersion} compared with the published ${run.specVersion} docs.`}>
+  <h1>What the controller really returns</h1>
+  <p class="lead">{number.format(called)} read operations were called on a fresh Software Controller {run.controllerVersion} and compared with the {run.specVersion} docs. {drifted.length} answered differently than documented.</p>
+  <p>Only the Software Controller can be tested this way. These results say nothing about hardware, cloud or Fusion controllers.</p>
+  <div class="table-scroll"><table><thead><tr><th scope="col">Result</th><th scope="col" class="num">Operations</th></tr></thead>
+    <tbody>{rows.map(([label, value]) => <tr><th scope="row">{label}</th><td class="num">{number.format(value)}</td></tr>)}</tbody></table></div>
+  {sections.filter(({ items }) => items.length).map(({ title, note, items }) => <section>
+    <h2>{title}</h2><p>{note}</p>
+    <ul class="ops">{items.map((o) => <Operation method={o.method} path={o.path}><ul>{o.findings.map((f) => <li><code>{say(f)}</code></li>)}</ul></Operation>)}</ul>
+  </section>)}
+  <h2>Check one yourself</h2>
+  <p>Start the same controller version, finish its setup, create an API key under Settings, Platform Integration, Open API, then call any path above:</p>
+  <pre class="table-scroll" style="padding:1rem"><code>{`curl -k -H "Authorization: Bearer $OMADA_API_KEY" \\\n  "https://localhost:8043/openapi/v1/$OMADAC_ID/sites?page=1&pageSize=10"`}</code></pre>
+</Base>
