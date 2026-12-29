@@ -43,8 +43,8 @@
 | :--- | :--- |
 | Specs compared | 29 |
 | Operations gone from the 6.5.0 docs and not in its changelog | 22, of which 19 were not marked deprecated |
-| Read operations called on a live Software Controller 6.4 | 538 |
-| Of those, returned a different type than documented | 11 |
+| Read operations called on a live Software Controller 6.4 | 904 |
+| Of those, returned a different type than documented | 14 |
 
 For example, `GET /openapi/v1/{omadacId}/sites/{siteId}/port-schedules` is documented to return an array in `result`. The test controller returned an object.
 
@@ -64,7 +64,7 @@ This repository holds the site and the data it is built from. Operations are mat
 ## Limits
 
 * **Live results cover one controller.** Only the Software Controller 6.4 is tested, with no devices attached. They say nothing about hardware, cloud or Fusion controllers.
-* **Not every read is called.** Operations that need a device, or an ID or input the empty controller cannot provide, are skipped.
+* **Not every read is called.** Operations that need a device, or an ID or input the test controller cannot provide, are skipped.
 * **Undocumented is not the same as removed.** An operation missing from the docs may still work.
 * **Documented is not the same as working.** A spec entry does not prove your controller supports the call.
 
