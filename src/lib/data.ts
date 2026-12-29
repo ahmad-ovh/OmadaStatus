@@ -21,7 +21,13 @@ export interface Finding { kind: "type_mismatch" | "undeclared_field" | "missing
 export interface Runtime {
   controllerVersion: string; specVersion: string; summary: Record<string, number>;
   operations: { operationId: string; method: string; path: string; status: string; errorCode?: number; findings: Finding[] }[];
+  writes?: WriteCheck[];
 }
+export interface WriteStep {
+  action: "create" | "read" | "update" | "verify" | "delete" | "confirm-deleted";
+  operationId: string; method: string; path: string; ok: boolean; errorCode?: number; detail?: string; findings: Finding[];
+}
+export interface WriteCheck { name: string; outcome: "passed" | "failed"; steps: WriteStep[] }
 
 export const load = <T>(name: string): T => JSON.parse(readFileSync(join(process.cwd(), "public/data", name), "utf8")) as T;
 

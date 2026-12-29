@@ -1,6 +1,7 @@
 ---
 import Base from "../layouts/Base.astro";
 import { docName, load, number, type Defects, type DocSet } from "../lib/data";
+import "../styles/pages.css";
 const docs = load<DocSet[]>("docs.json").reverse();
 const defects = new Map(load<Defects[]>("defects.json").map((d) => [d.docId, d]));
 const n = (value: number) => number.format(value);
@@ -11,10 +12,10 @@ const files = ["v1", "v2", "v3"];
   <p class="lead">Problems found in each OpenAPI file TP-Link publishes, and a repaired copy of the newest one.</p>
   <h2>Repaired Software Controller 6.5.0 spec</h2>
   <p>The published file is wrapped in an extra object, so OpenAPI tools reject it as downloaded. The repaired files pass strict OpenAPI 3.0 validation. OpenAPI can't hold two versions of the same call, so each <code>api-version</code> has its own file.</p>
-  <ul>{files.map((v) => <li><a href={`/data/spec/6.5.0/openapi.${v}.json`} download>{`openapi.${v}.json`}</a>{v === "v1" ? ", the default for calls without an api-version header" : `, calls that send api-version: ${v}`}</li>)}</ul>
+  <ul class="downloads">{files.map((v) => <li><a href={`/data/spec/6.5.0/openapi.${v}.json`} download>{`openapi.${v}.json`}</a><span class="muted">{v === "v1" ? "the default for calls without an api-version header" : `calls that send api-version: ${v}`}</span></li>)}</ul>
   <p>These are derived from TP-Link's documentation, which remains theirs. They are provided for interoperability and will be taken down on request.</p>
   <h2>Defects by document</h2>
-  <div class="table-scroll"><table>
+  <div class="table-scroll" role="region" aria-label="Defects by document" tabindex="0"><table>
     <thead><tr><th scope="col">Document</th><th scope="col" class="num">Operations</th><th scope="col" class="num">JSON not declared</th><th scope="col" class="num">Hidden from tools</th><th scope="col" class="num">Missing path parameters</th><th scope="col" class="num">Unusable patterns</th><th scope="col" class="num">Undefined schemas</th></tr></thead>
     <tbody>{docs.map((set) => { const d = defects.get(set.docId)!; return <tr><th scope="row">{docName(set)}</th><td class="num">{n(d.operations)}</td><td class="num">{n(d.wildcardJson)}</td><td class="num">{n(d.hiddenVariants)}</td><td class="num">{n(d.missingPathParams.length)}</td><td class="num">{n(d.brokenPatterns)}</td><td class="num">{n(d.danglingRefs.length)}</td></tr>; })}</tbody>
   </table></div>

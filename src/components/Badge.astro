@@ -1,0 +1,6 @@
+---
+interface Props { tone: "ok" | "warn" | "bad" | "neutral" }
+const { tone } = Astro.props;
+const symbol = { ok: "✓", warn: "!", bad: "×", neutral: "·" }[tone];
+---
+<span class={`badge ${tone}`}><span aria-hidden="true">{symbol}</span> <slot /></span>

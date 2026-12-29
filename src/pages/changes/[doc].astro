@@ -1,7 +1,9 @@
 ---
 import Base from "../../layouts/Base.astro";
 import Operation from "../../components/Operation.astro";
+import Badge from "../../components/Badge.astro";
 import { docName, load, number, slug, type ChangelogAudit, type Diff, type DiffSummary, type DocSet } from "../../lib/data";
+import "../../styles/pages.css";
 export function getStaticPaths() {
   return load<DiffSummary[]>("diffs/index.json").map((summary) => ({ params: { doc: slug(summary.to) }, props: { file: summary.file } }));
 }
@@ -11,29 +13,49 @@ const docs = new Map(load<DocSet[]>("docs.json").map((set) => [set.docId, set]))
 const [from, to] = [docs.get(diff.from)!, docs.get(diff.to)!];
 const audit = load<ChangelogAudit[]>("changelog-audit.json").find((entry) => entry.docId === diff.to);
 const unlisted = new Set(audit ? [...audit.unlistedRemoved, ...audit.unlistedAdded, ...audit.unlistedChanged].map((o) => o.operationId) : []);
-const LIMIT = 8;
+const LINE_LIMIT = 8;
+const OPEN_LIMIT = 60;
 const n = (value: number) => number.format(value);
 ---
 <Base title={`${docName(to)} API changes`} description={`Operations removed, deprecated, changed and added between ${docName(from)} and ${to.version}.`}>
   <h1>{docName(to)}, compared with {from.version}</h1>
   <p class="lead">{n(diff.removed.length)} removed, {n(diff.deprecated.length)} newly deprecated, {n(diff.changed.length)} changed, {n(diff.added.length)} added. Applies to {to.models.join(" and ")}.</p>
-  {audit && <p>Entries marked <span class="red">not in the changelog</span> are missing from <a href={audit.source}>TP-Link's official changelog</a>, read on {audit.readOn}.</p>}
+  {audit && <p>Entries marked <Badge tone="bad">Not in the changelog</Badge> are missing from <a href={audit.source}>TP-Link's official changelog</a>, read on {audit.readOn}.</p>}
   {!diff.removed.length && !diff.deprecated.length && !diff.changed.length && !diff.added.length && <p>The published specs for these two versions describe the same API.</p>}
 
-  {diff.removed.length > 0 && <><h2>Removed from the docs</h2>
+  {diff.removed.length > 0 && <section>
+    <h2>Removed from the docs <span class="count">{n(diff.removed.length)}</span></h2>
     <ul class="ops">{diff.removed.map((o) => <Operation {...o}>
-      <p><span class={o.wasDeprecated ? "muted" : "red"}>{o.wasDeprecated ? `Deprecated in ${from.version}.` : `Not marked deprecated in ${from.version}.`}</span>{o.movedTo && <> Now at <code>{o.movedTo}</code>.</>}{unlisted.has(o.operationId) && <span class="red"> Not in the changelog.</span>}</p>
-    </Operation>)}</ul></>}
-  {diff.deprecated.length > 0 && <><h2>Newly deprecated</h2>
-    <details class="more" open={diff.deprecated.length <= 60}><summary>{n(diff.deprecated.length)} operations</summary><ul class="ops">{diff.deprecated.map((o) => <Operation {...o} />)}</ul></details></>}
-  {diff.changed.length > 0 && <><h2>Changed requests or responses</h2>
-    <details class="more" open={diff.changed.length <= 60}><summary>{n(diff.changed.length)} operations</summary><ul class="ops">{diff.changed.map((o) => {
-      const lines = [...o.removed.map((f) => `Removed ${f}`), ...o.changed.map((c) => `${c.field}: ${c.before} became ${c.after}`), ...o.added.map((f) => `Added ${f}`)];
+      <p class="badges">
+        {o.wasDeprecated ? <Badge tone="warn">Deprecated in {from.version}</Badge> : <Badge tone="bad">Not marked deprecated in {from.version}</Badge>}
+        {unlisted.has(o.operationId) && <Badge tone="bad">Not in the changelog</Badge>}
+      </p>
+      {o.movedTo && <p>Now at <code>{o.movedTo}</code></p>}
+    </Operation>)}</ul>
+  </section>}
+  {diff.deprecated.length > 0 && <details class="section" open={diff.deprecated.length <= OPEN_LIMIT}>
+    <summary><h2>Newly deprecated</h2> <span class="count">{n(diff.deprecated.length)}</span></summary>
+    <ul class="ops">{diff.deprecated.map((o) => <Operation {...o} />)}</ul>
+  </details>}
+  {diff.changed.length > 0 && <details class="section" open={diff.changed.length <= OPEN_LIMIT}>
+    <summary><h2>Changed requests or responses</h2> <span class="count">{n(diff.changed.length)}</span></summary>
+    <ul class="ops">{diff.changed.map((o) => {
+      const lines = [
+        ...o.removed.map((f) => ({ kind: "del", mark: "-", text: `Removed ${f}` })),
+        ...o.changed.map((c) => ({ kind: "mod", mark: "~", text: `${c.field}: ${c.before} became ${c.after}` })),
+        ...o.added.map((f) => ({ kind: "add", mark: "+", text: `Added ${f}` })),
+      ];
       return <Operation method={o.method} path={o.path} summary={o.summary}>
-        <ul>{lines.slice(0, LIMIT).map((line) => <li><code>{line.length > 220 ? `${line.slice(0, 220)}…` : line}</code></li>)}{lines.length > LIMIT && <li class="muted">and {n(lines.length - LIMIT)} more fields</li>}</ul>
-        {unlisted.has(o.operationId) && <p class="red">Not in the changelog.</p>}
+        <ul class="fields">
+          {lines.slice(0, LINE_LIMIT).map(({ kind, mark, text }) => <li class={kind}><span aria-hidden="true">{mark}</span> <code>{text.length > 220 ? `${text.slice(0, 220)}…` : text}</code></li>)}
+          {lines.length > LINE_LIMIT && <li class="muted">and {n(lines.length - LINE_LIMIT)} more fields</li>}
+        </ul>
+        {unlisted.has(o.operationId) && <p class="badges"><Badge tone="bad">Not in the changelog</Badge></p>}
       </Operation>;
-    })}</ul></details></>}
-  {diff.added.length > 0 && <><h2>Added</h2>
-    <details class="more" open={diff.added.length <= 60}><summary>{n(diff.added.length)} operations</summary><ul class="ops">{diff.added.map((o) => <Operation {...o}>{unlisted.has(o.operationId) && <p class="red">Not in the changelog.</p>}</Operation>)}</ul></details></>}
+    })}</ul>
+  </details>}
+  {diff.added.length > 0 && <details class="section" open={diff.added.length <= OPEN_LIMIT}>
+    <summary><h2>Added</h2> <span class="count">{n(diff.added.length)}</span></summary>
+    <ul class="ops">{diff.added.map((o) => <Operation {...o}>{unlisted.has(o.operationId) && <p class="badges"><Badge tone="bad">Not in the changelog</Badge></p>}</Operation>)}</ul>
+  </details>}
 </Base>

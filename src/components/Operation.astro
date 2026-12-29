@@ -1,5 +1,10 @@
 ---
 interface Props { method: string; path: string; summary?: string }
 const { method, path, summary } = Astro.props;
+const parts = path.split("/");
 ---
-<li><div class="path"><span class="method">{method}</span>{path}</div>{summary && <p class="muted">{summary}</p>}<slot /></li>
+<li>
+  <div class="op-head"><span class="method">{method}</span><span class="path">{parts.map((part, i) => <>{part}{i < parts.length - 1 && <>/<wbr /></>}</>)}</span></div>
+  {summary && <p class="muted">{summary}</p>}
+  <slot />
+</li>

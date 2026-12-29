@@ -1,7 +1,9 @@
 ---
 import Base from "../layouts/Base.astro";
 import Operation from "../components/Operation.astro";
-import { load, number, type Finding, type Runtime } from "../lib/data";
+import Badge from "../components/Badge.astro";
+import { load, number, type Finding, type Runtime, type WriteStep } from "../lib/data";
+import "../styles/pages.css";
 const run = load<Runtime>("runtime.json");
 const s = (key: string) => run.summary[key] ?? 0;
 const drifted = run.operations.filter((o) => o.status === "drifted");
@@ -21,23 +23,50 @@ const sections = [
   { title: "Returned fields the docs don't mention", note: "Usually harmless to clients that ignore unknown fields.", items: extra },
   { title: "Left out a field marked as required", note: "Weaker evidence. The test controller has no devices or custom settings, which may be why these are absent.", items: absent },
 ];
+const MARK = { ok: "✓", warn: "!", bad: "×", neutral: "·" };
 const rows = [
-  ["Matched the docs", s("verified")], ["Differed from the docs", s("drifted")], ["Answered, but with nothing to compare", s("vacuous")],
-  ["Refused by the controller", s("rejected")], ["File downloads, not compared", s("not_json")], ...(s("failed") ? [["No response", s("failed")]] : []),
-  ["Not called: needs an id or input", s("needs_input")], ["Not called: needs hardware", s("hardware_gated")],
-] as [string, number][];
+  ["ok", "Matched the docs", s("verified")], ["bad", "Differed from the docs", s("drifted")], ["neutral", "Answered, but with nothing to compare", s("vacuous")],
+  ["warn", "Refused by the controller", s("rejected")], ["neutral", "File downloads, not compared", s("not_json")], ...(s("failed") ? [["bad", "No response", s("failed")]] : []),
+  ["neutral", "Not called: needs an id or input", s("needs_input")], ["neutral", "Not called: needs hardware", s("hardware_gated")],
+] as [keyof typeof MARK, string, number][];
+const ACTION: Record<WriteStep["action"], string> = {
+  create: "Create", read: "Read", update: "Update", verify: "Read back after the change", delete: "Delete", "confirm-deleted": "Deletion check",
+};
+const actions = (steps: WriteStep[]) => [...new Set(steps.map((step) => ACTION[step.action].toLowerCase()))].join(", ");
 ---
 <Base title="Omada API live test results" description={`Real responses from Omada Software Controller ${run.controllerVersion} compared with the published ${run.specVersion} docs.`}>
   <h1>What the controller really returns</h1>
   <p class="lead">{number.format(called)} read operations were called on a fresh Software Controller {run.controllerVersion} and compared with the {run.specVersion} docs. {drifted.length} answered differently than documented.</p>
   <p>Only the Software Controller can be tested this way. These results say nothing about hardware, cloud or Fusion controllers.</p>
-  <div class="table-scroll"><table><thead><tr><th scope="col">Result</th><th scope="col" class="num">Operations</th></tr></thead>
-    <tbody>{rows.map(([label, value]) => <tr><th scope="row">{label}</th><td class="num">{number.format(value)}</td></tr>)}</tbody></table></div>
-  {sections.filter(({ items }) => items.length).map(({ title, note, items }) => <section>
-    <h2>{title}</h2><p>{note}</p>
-    <ul class="ops">{items.map((o) => <Operation method={o.method} path={o.path}><ul>{o.findings.map((f) => <li><code>{say(f)}</code></li>)}</ul></Operation>)}</ul>
-  </section>)}
+  <div class="table-scroll" role="region" aria-label="Results of read operations" tabindex="0"><table><thead><tr><th scope="col">Result</th><th scope="col" class="num">Operations</th></tr></thead>
+    <tbody>{rows.map(([tone, label, value]) => <tr><th scope="row"><span class={`mark ${tone}`} aria-hidden="true">{MARK[tone]}</span>{label}</th><td class="num">{number.format(value)}</td></tr>)}</tbody></table></div>
+  {sections.filter(({ items }) => items.length).map(({ title, note, items }) => <details class="section" open={items === wrongType}>
+    <summary><h2>{title}</h2> <span class="count">{number.format(items.length)}</span></summary>
+    <p>{note}</p>
+    <ul class="ops">{items.map((o) => <Operation method={o.method} path={o.path}><ul class="findings">{o.findings.map((f) => <li><code>{say(f)}</code></li>)}</ul></Operation>)}</ul>
+  </details>)}
+  {run.writes && run.writes.length > 0 && <section>
+    <h2>Create, read, update and delete checks</h2>
+    <p>These checks change things on the test controller. They are not counted in the table above.</p>
+    {run.writes.map((check) => {
+      const failed = check.steps.filter((step) => !step.ok);
+      return <details class="chain" open={check.outcome === "failed"}>
+        <summary>
+          <h3>{check.name}</h3> <Badge tone={check.outcome === "passed" ? "ok" : "bad"}>{check.outcome === "passed" ? "Passed" : "Failed"}</Badge>
+          <span class="muted">Checks run: {actions(check.steps)}.{failed.length > 0 && ` Failed: ${actions(failed)}.`}{check.steps.some((step) => step.findings.length > 0) && " Some responses differed from the docs."}</span>
+        </summary>
+        <ul class="ops">{check.steps.map((step) => <Operation method={step.method} path={step.path}>
+          <p class="badges"><Badge tone={step.ok ? "ok" : "bad"}>{`${ACTION[step.action]} ${step.ok ? "passed" : "failed"}`}</Badge></p>
+          {step.errorCode !== undefined && <p>{step.action === "confirm-deleted" && step.ok
+            ? `As expected, the controller answered that the item is gone (code ${step.errorCode}).`
+            : `The controller returned error code ${step.errorCode}.`}</p>}
+          {step.detail && <p>{step.detail}</p>}
+          {step.findings.length > 0 && <ul class="findings">{step.findings.map((f) => <li><code>{say(f)}</code></li>)}</ul>}
+        </Operation>)}</ul>
+      </details>;
+    })}
+  </section>}
   <h2>Check one yourself</h2>
   <p>Start the same controller version, finish its setup, create an API key under Settings, Platform Integration, Open API, then call any path above:</p>
-  <pre class="table-scroll" style="padding:1rem"><code>{`curl -k -H "Authorization: Bearer $OMADA_API_KEY" \\\n  "https://localhost:8043/openapi/v1/$OMADAC_ID/sites?page=1&pageSize=10"`}</code></pre>
+  <pre class="table-scroll" role="region" aria-label="Example request" tabindex="0"><code>{`curl -k -H "Authorization: Bearer $OMADA_API_KEY" \\\n  "https://localhost:8043/openapi/v1/$OMADAC_ID/sites?page=1&pageSize=10"`}</code></pre>
 </Base>

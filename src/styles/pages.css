@@ -1,0 +1,16 @@
+.badges { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ops > li > .badges { max-width: none; margin-top: 0.4rem; }
+.ops .findings { margin: 0.35rem 0 0; padding-left: 1.2rem; }
+th:has(> .mark) { padding-left: 2.4em; text-indent: -1.5em; }
+.mark { display: inline-block; width: 1.5em; text-indent: 0; font-family: var(--mono); font-weight: 700; }
+.mark.ok { color: var(--lit); } .mark.warn { color: var(--amber); } .mark.bad { color: var(--red); } .mark.neutral { color: var(--muted); }
+.downloads { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; gap: 0.5rem; }
+.downloads a { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; margin-right: 0.6rem; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); font-family: var(--mono); font-size: 0.9rem; }
+.downloads a:hover { border-color: var(--link); }
+pre.table-scroll { padding: 1rem; }
+@media (max-width: 40rem) { .downloads a { display: flex; width: max-content; margin-bottom: 0.2rem; } }
+.chain { margin-top: 0.6rem; }
+.chain > summary { cursor: pointer; padding: 0.6rem 0; min-height: 2.75rem; }
+.chain h3 { display: inline; margin: 0 0.5rem 0 0; }
+.chain summary > .muted { display: block; font-size: 0.9rem; }
+@media (max-width: 40rem) { .upgrades th[scope="row"] .muted { display: block; } }
