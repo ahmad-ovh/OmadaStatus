@@ -2,6 +2,8 @@
   "name": "omada-status",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
+  "author": "Ahmad Suliman <contact@ahmad.ovh> (https://ahmad.ovh)",
   "type": "module",
   "packageManager": "pnpm@12.9.1",
   "engines": {
