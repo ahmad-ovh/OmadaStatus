@@ -1,4 +1,5 @@
 ---
+import Analytics from "@vercel/analytics/astro";
 import "@fontsource-variable/ibm-plex-sans/standard.css";
 import "@fontsource/ibm-plex-mono/latin-400.css";
 import "../styles/global.css";
@@ -29,6 +30,8 @@ const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "") |
           for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = theme === "light" ? "#ffffff" : "#111111";
         }
       } catch {}
+      // The lookup keeps its search in the address; count the page, never what was typed.
+      window.webAnalyticsBeforeSend = (event) => ({ ...event, url: event.url.split(/[?#]/)[0].replace(/(index)?\.html$/, "") });
     </script>
   </head>
   <body>
@@ -47,9 +50,11 @@ const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "") |
       <div class="wrap">
         <p>An independent project by <a href="https://ahmad.ovh">Ahmad Suliman</a>. Omada and TP-Link are trademarks of their owner. The <a href="https://omada-northbound-docs.tplinkcloud.com">official documentation</a> is always the authority.</p>
         <p>Found a mistake? <a href="https://github.com/ahmad-ovh/OmadaStatus/issues">Open an issue</a> and it will be corrected.</p>
+        <p>Visits are counted with Vercel Web Analytics, without cookies. What you type in the lookup is never sent.</p>
         <p>© 2026 Ahmad Suliman. The <a href="https://github.com/ahmad-ovh/OmadaStatus">source code</a> is licensed under <a href="https://github.com/ahmad-ovh/OmadaStatus/blob/main/NOTICE.md">AGPL-3.0 with additional terms</a>. TP-Link's documentation remains theirs.</p>
       </div>
     </footer>
+    <Analytics />
     <script>
       const root = document.documentElement;
       const toggle = document.querySelector<HTMLButtonElement>(".theme-toggle")!;
