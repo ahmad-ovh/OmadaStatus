@@ -70,18 +70,28 @@ This repository holds the site and the data it is built from. Operations are mat
 
 ## Use the data
 
-Everything the site shows is plain JSON under [`public/data`](public/data), regenerated when TP-Link's docs change. It is also served with open CORS headers. In PowerShell:
+Everything the site shows is plain JSON under [`public/data`](public/data), regenerated when TP-Link's docs change. It is also served with open CORS headers.
+
+```bash
+# Operations gone from the 6.5.0 docs that the changelog does not list
+curl -s https://omada.ahmad.ovh/data/changelog-audit.json |
+  jq -r '.[].unlistedRemoved[] | [.method, .path, .wasDeprecated] | @tsv'
+
+# Live results by outcome
+curl -s https://omada.ahmad.ovh/data/runtime.json | jq .summary
+```
+
+<details>
+<summary>PowerShell</summary>
 
 ```powershell
-# Operations gone from the 6.5.0 docs that the changelog does not list
 $audit = Invoke-RestMethod https://omada.ahmad.ovh/data/changelog-audit.json
 $audit.unlistedRemoved | Format-Table method, path, wasDeprecated
-```
 
-```powershell
-# Live results by outcome
 (Invoke-RestMethod https://omada.ahmad.ovh/data/runtime.json).summary
 ```
+
+</details>
 
 | File | Contents |
 | :--- | :--- |
@@ -98,7 +108,7 @@ $audit.unlistedRemoved | Format-Table method, path, wasDeprecated
 
 Requires Node.js 22.23.4 or newer (CI uses 24) and pnpm 12.
 
-```powershell
+```bash
 git clone https://github.com/ahmad-ovh/OmadaStatus.git
 cd OmadaStatus
 pnpm install

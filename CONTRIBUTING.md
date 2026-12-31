@@ -12,9 +12,9 @@ Corrections are the most useful contribution. If a result here doesn't match wha
 
 ## Run it locally
 
-You need Node.js 24 and pnpm 12. In PowerShell:
+You need Node.js 24 and pnpm 12:
 
-```powershell
+```bash
 pnpm install
 pnpm dev      # http://localhost:4321
 pnpm build    # type check and production build
